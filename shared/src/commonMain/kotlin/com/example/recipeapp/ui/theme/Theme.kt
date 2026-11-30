@@ -1,4 +1,4 @@
-package com.yourname.savor.ui.theme
+package com.example.recipeapp.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape

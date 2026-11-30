@@ -1,8 +1,15 @@
-package com.example.recipeapp.auth
+package com.example.recipeapp.ui.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import com.example.recipeapp.domain.auth.AuthResult
+import com.example.recipeapp.domain.auth.PasswordError
+import com.example.recipeapp.domain.auth.SignInUseCase
+import com.example.recipeapp.domain.auth.SetLoggedInUseCase
+import com.example.recipeapp.domain.auth.ValidatePasswordUseCase
+import com.example.recipeapp.domain.auth.ValidateUsernameUseCase
+import com.example.recipeapp.domain.auth.UsernameError
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

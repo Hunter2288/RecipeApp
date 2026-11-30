@@ -1,4 +1,4 @@
-package com.yourname.savor.ui.theme
+package com.example.recipeapp.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable

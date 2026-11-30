@@ -1,4 +1,4 @@
-package com.example.recipeapp.auth
+package com.example.recipeapp.ui.login
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,7 +18,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.yourname.savor.ui.theme.PillShape
+import com.example.recipeapp.ui.common.CenteredScrollColumn
+import com.example.recipeapp.ui.common.isTwoPaneLayout
+import com.example.recipeapp.domain.auth.PasswordError
+import com.example.recipeapp.domain.auth.UsernameError
+import com.example.recipeapp.ui.theme.PillShape
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import recipeapp.shared.generated.resources.*
@@ -51,6 +55,82 @@ fun AuthScreen(
     onIntent: (AuthIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (isTwoPaneLayout()) {
+        Row(
+            modifier = Modifier.then(modifier).fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(0.46f).fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .safeDrawingPadding().padding(horizontal = 40.dp, vertical = 32.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                AuthHeader(
+                    horizontalAlignment = Alignment.Start,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                    titleStyle = MaterialTheme.typography.displaySmall,
+                )
+            }
+            Spacer(Modifier.fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+            Box(
+                modifier = Modifier.weight(0.54f).fillMaxHeight().safeDrawingPadding(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CenteredScrollColumn(
+                    spacing = 24.dp,
+                    modifier = Modifier.fillMaxSize().widthIn(max = 640.dp),
+                    contentPadding = PaddingValues(horizontal = 40.dp, vertical = 32.dp),
+                ) {
+                    AuthFormFields(state, onIntent)
+                }
+            }
+        }
+    } else {
+        CenteredScrollColumn(
+            spacing = 24.dp,
+            modifier = Modifier.then(modifier).fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .safeDrawingPadding(),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+        ) {
+            AuthHeader(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                titleStyle = MaterialTheme.typography.headlineLarge,
+            )
+            AuthFormFields(state, onIntent)
+        }
+    }
+}
+
+@Composable
+private fun AuthHeader(
+    horizontalAlignment: Alignment.Horizontal,
+    textAlign: androidx.compose.ui.text.style.TextAlign,
+    titleStyle: androidx.compose.ui.text.TextStyle,
+) {
+    Column(horizontalAlignment = horizontalAlignment, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(Res.string.auth_title),
+            style = titleStyle,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = textAlign,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(Res.string.auth_subtitle),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = textAlign,
+        )
+        Spacer(Modifier.height(32.dp))
+    }
+}
+
+@Composable
+private fun AuthFormFields(state: AuthState, onIntent: (AuthIntent) -> Unit) {
     val focusManager = LocalFocusManager.current
     val passwordFocusRequester = remember { FocusRequester() }
 
@@ -59,30 +139,7 @@ fun AuthScreen(
         onIntent(AuthIntent.SignIn)
     }
 
-    Column(
-        modifier = Modifier
-            .then(modifier)
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = stringResource(Res.string.auth_title),
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(Res.string.auth_subtitle),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(32.dp))
-
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = state.username,
             onValueChange = { onIntent(AuthIntent.UsernameChanged(it)) },

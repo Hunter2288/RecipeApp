@@ -9,11 +9,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import com.example.recipeapp.auth.AuthContainer
 import com.example.recipeapp.di.appModule
-import com.example.recipeapp.home.HomeContainer
-import com.example.recipeapp.onboarding.OnboardingContainer
-import com.yourname.savor.ui.theme.AppTheme
+import com.example.recipeapp.ui.login.AuthContainer
+import com.example.recipeapp.ui.home.HomeContainer
+import com.example.recipeapp.ui.onboarding.OnboardingContainer
+import com.example.recipeapp.ui.theme.AppTheme
 import eu.anifantakis.lib.ksafe.KSafe
 import org.koin.compose.KoinApplication
 import org.koin.compose.viewmodel.koinViewModel

@@ -1,9 +1,10 @@
-package com.example.recipeapp.onboarding
+package com.example.recipeapp.ui.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
-import com.example.recipeapp.auth.IsLoggedInUseCase
+import com.example.recipeapp.domain.auth.IsLoggedInUseCase
+import com.example.recipeapp.domain.onboarding.SetOnboardingCompletedUseCase
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

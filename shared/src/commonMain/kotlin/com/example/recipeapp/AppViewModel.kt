@@ -1,8 +1,8 @@
 package com.example.recipeapp
 
 import androidx.lifecycle.ViewModel
-import com.example.recipeapp.auth.IsLoggedInUseCase
-import com.example.recipeapp.onboarding.IsOnboardingCompletedUseCase
+import com.example.recipeapp.domain.auth.IsLoggedInUseCase
+import com.example.recipeapp.domain.onboarding.IsOnboardingCompletedUseCase
 
 class AppViewModel(
     isOnboardingCompleted: IsOnboardingCompletedUseCase,

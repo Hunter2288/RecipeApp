@@ -1,4 +1,4 @@
-package com.example.recipeapp.auth
+package com.example.recipeapp.domain.auth
 
 enum class UsernameError { Empty, TooShort, InvalidChars }
 enum class PasswordError { Empty, TooShort, NoLetter }

@@ -1,6 +1,9 @@
-package com.example.recipeapp.auth
+package com.example.recipeapp.data.remote.auth
 
-import eu.anifantakis.lib.ksafe.KSafe
+import com.example.recipeapp.data.local.preferences.SecureTokenStore
+import com.example.recipeapp.domain.auth.AuthRemoteRepository
+import com.example.recipeapp.domain.auth.AuthResult
+import com.example.recipeapp.domain.auth.AuthTokens
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.auth.Auth
@@ -26,7 +29,7 @@ data class LoginRequest(val username: String, val password: String, val expiresI
 data class RefreshRequest(val refreshToken: String, val expiresInMins: Int = 30)
 
 @Serializable
-data class AuthTokens(
+data class AuthTokensResponse(
     val accessToken: String,
     val refreshToken: String,
     val id: Int = 0,
@@ -35,26 +38,17 @@ data class AuthTokens(
     val lastName: String = "",
 )
 
+private fun AuthTokensResponse.toDomain() = AuthTokens(
+    accessToken = accessToken,
+    refreshToken = refreshToken,
+    id = id,
+    username = username,
+    firstName = firstName,
+    lastName = lastName,
+)
+
 @Serializable
 private data class ApiError(val message: String = "Authentication failed")
-
-class SecureTokenStore(private val storage: KSafe) {
-    suspend fun accessToken(): String? = storage.get(ACCESS_TOKEN, "").ifBlank { null }
-    suspend fun refreshToken(): String? = storage.get(REFRESH_TOKEN, "").ifBlank { null }
-    suspend fun save(tokens: AuthTokens) {
-        storage.put(ACCESS_TOKEN, tokens.accessToken)
-        storage.put(REFRESH_TOKEN, tokens.refreshToken)
-    }
-    suspend fun clear() {
-        storage.delete(ACCESS_TOKEN)
-        storage.delete(REFRESH_TOKEN)
-    }
-
-    private companion object {
-        const val ACCESS_TOKEN = "auth_access_token"
-        const val REFRESH_TOKEN = "auth_refresh_token"
-    }
-}
 
 private const val API_URL = "https://dummyjson.com/auth/"
 
@@ -77,7 +71,7 @@ fun createAuthHttpClient(tokens: SecureTokenStore): HttpClient = HttpClient {
                     setBody(RefreshRequest(refresh))
                 }
                 if (!response.status.isSuccess()) return@refreshTokens null
-                val updated = response.body<AuthTokens>()
+                val updated = response.body<AuthTokensResponse>().toDomain()
                 tokens.save(updated)
                 BearerTokens(updated.accessToken, updated.refreshToken)
             }
@@ -85,23 +79,18 @@ fun createAuthHttpClient(tokens: SecureTokenStore): HttpClient = HttpClient {
     }
 }
 
-sealed interface AuthResult {
-    data class Success(val tokens: AuthTokens) : AuthResult
-    data class Failure(val message: String) : AuthResult
-}
-
 class AuthRepositoryNetwork(
     private val client: HttpClient,
     private val tokenStore: SecureTokenStore,
-) {
-    suspend fun signIn(username: String, password: String): AuthResult = try {
+) : AuthRemoteRepository {
+    override suspend fun signIn(username: String, password: String): AuthResult = try {
         val response = client.post("${API_URL}login") {
             contentType(ContentType.Application.Json)
             accept(ContentType.Application.Json)
             setBody(LoginRequest(username, password))
         }
         if (response.status.isSuccess()) {
-            val tokens = response.body<AuthTokens>()
+            val tokens = response.body<AuthTokensResponse>().toDomain()
             tokenStore.save(tokens)
             AuthResult.Success(tokens)
         } else {
@@ -111,9 +100,4 @@ class AuthRepositoryNetwork(
     } catch (_: Exception) {
         AuthResult.Failure("Could not connect. Check your internet connection and try again.")
     }
-}
-
-class SignInUseCase(private val repository: AuthRepositoryNetwork) {
-    suspend operator fun invoke(username: String, password: String): AuthResult =
-        repository.signIn(username, password)
 }
