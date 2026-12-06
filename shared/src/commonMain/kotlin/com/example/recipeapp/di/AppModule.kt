@@ -5,8 +5,8 @@ import com.example.recipeapp.data.local.preferences.AuthRepositoryImpl
 import com.example.recipeapp.data.local.preferences.OnboardingRepositoryImpl
 import com.example.recipeapp.data.local.preferences.SecureTokenStore
 import com.example.recipeapp.data.local.recipes.RecipeDatabase
-import com.example.recipeapp.data.local.recipes.createRecipeDatabase
 import com.example.recipeapp.data.local.recipes.getDatabaseBuilder
+import com.example.recipeapp.data.local.recipes.getRoomDatabase
 import com.example.recipeapp.data.remote.auth.AuthRepositoryNetwork
 import com.example.recipeapp.data.remote.auth.createAuthHttpClient
 import com.example.recipeapp.data.remote.recipes.RecipeRepositoryNetwork
@@ -37,7 +37,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 fun appModule(secureStorage: KSafe) = module {
-    single<RecipeDatabase> { createRecipeDatabase(getDatabaseBuilder()) }
+    single<RecipeDatabase> { getRoomDatabase(getDatabaseBuilder()) }
     single { get<RecipeDatabase>().recipeDao() }
     single<Settings> { Settings() }
     single { SecureTokenStore(secureStorage) }

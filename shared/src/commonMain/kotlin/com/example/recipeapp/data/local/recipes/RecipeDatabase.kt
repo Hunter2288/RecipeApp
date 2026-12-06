@@ -16,7 +16,6 @@ import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.Transaction
 import androidx.room3.Update
-import androidx.room3.Room
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 
@@ -167,7 +166,7 @@ expect object RecipeDatabaseConstructor : RoomDatabaseConstructor<RecipeDatabase
     override fun initialize(): RecipeDatabase
 }
 
-fun createRecipeDatabase(builder: RoomDatabase.Builder<RecipeDatabase>): RecipeDatabase =
+fun getRoomDatabase(builder: RoomDatabase.Builder<RecipeDatabase>): RecipeDatabase =
     builder.setQueryCoroutineContext(Dispatchers.IO).build()
 
 expect fun getDatabaseBuilder(): RoomDatabase.Builder<RecipeDatabase>
