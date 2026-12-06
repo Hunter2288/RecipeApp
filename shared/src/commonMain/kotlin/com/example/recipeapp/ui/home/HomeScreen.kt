@@ -154,7 +154,7 @@ fun HomeScreen(
                 if (savedRecipes.isEmpty()) item { Text("No saved recipes yet", Modifier.padding(16.dp)) }
             }
         } else if (twoPane) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 RecipeList(recipes, pagingState.savedIds, { onPagingIntent(RecipePagingIntent.ToggleSaved(it)) }, onSelect = { onPagingIntent(RecipePagingIntent.SelectRecipe(it)) }, Modifier.weight(0.9f))
                 RecipeDetails(selectedRecipe, Modifier.weight(1.1f))
             }
