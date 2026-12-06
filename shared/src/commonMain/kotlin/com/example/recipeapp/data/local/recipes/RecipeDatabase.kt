@@ -16,6 +16,7 @@ import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.Transaction
 import androidx.room3.Update
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 
@@ -167,6 +168,9 @@ expect object RecipeDatabaseConstructor : RoomDatabaseConstructor<RecipeDatabase
 }
 
 fun getRoomDatabase(builder: RoomDatabase.Builder<RecipeDatabase>): RecipeDatabase =
-    builder.setQueryCoroutineContext(Dispatchers.IO).build()
+    builder
+        .setDriver(BundledSQLiteDriver())
+        .setQueryCoroutineContext(Dispatchers.IO)
+        .build()
 
 expect fun getDatabaseBuilder(): RoomDatabase.Builder<RecipeDatabase>

@@ -1,4 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -17,17 +16,6 @@ kotlin {
     jvm()
     iosArm64()
     iosSimulatorArm64()
-    
-    js {
-        browser()
-        binaries.executable()
-    }
-    
-    @OptIn(ExperimentalWasmDsl::class)
-    wasmJs {
-        browser()
-        binaries.executable()
-    }
     
     android {
        namespace = "com.example.recipeapp.shared"
@@ -52,17 +40,14 @@ kotlin {
     
     sourceSets {
         androidMain.dependencies {
-            implementation(libs.sqlite.bundled)
             implementation(libs.ktor.client.android)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
         }
         jvmMain.dependencies {
-            implementation(libs.sqlite.bundled)
             implementation(libs.ktor.client.cio)
         }
         iosMain.dependencies {
-            implementation(libs.sqlite.bundled)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -72,6 +57,7 @@ kotlin {
             implementation(libs.paging.common)
             implementation(libs.paging.compose)
             implementation(libs.room3.runtime)
+            implementation(libs.sqlite.bundled)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
@@ -95,13 +81,6 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
-        }
-        jsMain.dependencies {
-            implementation(libs.wrappers.browser)
-            implementation(libs.ktor.client.js)
-        }
-        wasmJsMain.dependencies {
-            implementation(libs.ktor.client.js)
         }
     }
 }
