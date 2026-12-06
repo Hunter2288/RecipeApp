@@ -53,7 +53,8 @@ data class RecipeEntity(
 data class IngredientEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val recipeId: Int,
-    val ingredient: String,
+    val ingredientText: String,
+    val ingredientSearchKey: String,
 )
 
 @Entity(
@@ -142,6 +143,9 @@ interface IngredientDao {
 
     @Query("SELECT * FROM recipe_ingredients ORDER BY recipeId, id")
     fun observeAll(): Flow<List<IngredientEntity>>
+
+    @Query("SELECT * FROM recipe_ingredients WHERE ingredientSearchKey LIKE '%' || lower(:query) || '%' ORDER BY recipeId, id")
+    suspend fun search(query: String): List<IngredientEntity>
 }
 
 @Dao
@@ -164,7 +168,7 @@ class RecipeMigration2To3 : AutoMigrationSpec
 
 @Database(
     entities = [RecipeEntity::class, IngredientEntity::class, RecipeMetadataEntity::class],
-    version = 3,
+    version = 4,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3, spec = RecipeMigration2To3::class),
@@ -186,6 +190,7 @@ fun getRoomDatabase(builder: RoomDatabase.Builder<RecipeDatabase>): RecipeDataba
     builder
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
+        .addMigrations(MIGRATION_3_4)
         .build()
 
 expect fun getDatabaseBuilder(): RoomDatabase.Builder<RecipeDatabase>

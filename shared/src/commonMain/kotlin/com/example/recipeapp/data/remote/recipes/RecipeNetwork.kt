@@ -83,7 +83,7 @@ class RecipeRepositoryNetwork(private val client: HttpClient, private val recipe
             val detail = metadataById[item.recipe.id]?.metadata
             Recipe(item.recipe.id, item.recipe.name, item.recipe.cuisineName, item.recipe.difficulty,
                 item.recipe.prepTimeMinutes, item.recipe.cookTimeMinutes, item.recipe.servings, item.recipe.rating,
-                item.ingredients.map { it.ingredient }, item.recipe.instructions.split("\n").filter(String::isNotBlank),
+                item.ingredients.map { it.ingredientText }, item.recipe.instructions.split("\n").filter(String::isNotBlank),
                 detail?.image.orEmpty(), detail?.caloriesPerServing ?: 0.0,
                 detail?.tags?.split("\n")?.filter(String::isNotBlank).orEmpty(),
                 detail?.mealTypes?.split("\n")?.filter(String::isNotBlank).orEmpty(), detail?.userId ?: 0,
@@ -97,7 +97,13 @@ class RecipeRepositoryNetwork(private val client: HttpClient, private val recipe
             RecipeEntity(recipe.id, recipe.name, recipe.cuisine, recipe.difficulty, recipe.prepTimeMinutes,
                 recipe.cookTimeMinutes, recipe.servings, recipe.rating, recipe.instructions.joinToString("\n"),
                 reviewCount = recipe.reviewCount),
-            recipe.ingredients.map { IngredientEntity(recipeId = recipe.id, ingredient = it) },
+            recipe.ingredients.map {
+                IngredientEntity(
+                    recipeId = recipe.id,
+                    ingredientText = it,
+                    ingredientSearchKey = it.trim().lowercase(),
+                )
+            },
             RecipeMetadataEntity(recipe.id, recipe.image, recipe.caloriesPerServing, recipe.tags.joinToString("\n"),
                 recipe.mealTypes.joinToString("\n"), recipe.userId),
         )
