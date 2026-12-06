@@ -81,7 +81,7 @@ class RecipeRepositoryNetwork(private val client: HttpClient, private val recipe
         val metadataById = metadata.associateBy { it.recipe.id }
         ingredients.map { item ->
             val detail = metadataById[item.recipe.id]?.metadata
-            Recipe(item.recipe.id, item.recipe.name, item.recipe.cuisine, item.recipe.difficulty,
+            Recipe(item.recipe.id, item.recipe.name, item.recipe.cuisineName, item.recipe.difficulty,
                 item.recipe.prepTimeMinutes, item.recipe.cookTimeMinutes, item.recipe.servings, item.recipe.rating,
                 item.ingredients.map { it.ingredient }, item.recipe.instructions.split("\n").filter(String::isNotBlank),
                 detail?.image.orEmpty(), detail?.caloriesPerServing ?: 0.0,

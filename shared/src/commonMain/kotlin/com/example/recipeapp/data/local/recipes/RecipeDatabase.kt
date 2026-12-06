@@ -2,6 +2,7 @@ package com.example.recipeapp.data.local.recipes
 
 import androidx.room3.ConstructedBy
 import androidx.room3.AutoMigration
+import androidx.room3.RenameColumn
 import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.Database
@@ -18,6 +19,7 @@ import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.Transaction
 import androidx.room3.Update
+import androidx.room3.migration.AutoMigrationSpec
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -26,7 +28,7 @@ import kotlinx.coroutines.flow.Flow
 data class RecipeEntity(
     @PrimaryKey val id: Int,
     val name: String,
-    val cuisine: String,
+    val cuisineName: String,
     val difficulty: String,
     val prepTimeMinutes: Int,
     val cookTimeMinutes: Int,
@@ -157,10 +159,16 @@ interface RecipeMetadataDao {
     fun observeAll(): Flow<List<RecipeMetadataEntity>>
 }
 
+@RenameColumn(tableName = "recipes", fromColumnName = "cuisine", toColumnName = "cuisineName")
+class RecipeMigration2To3 : AutoMigrationSpec
+
 @Database(
     entities = [RecipeEntity::class, IngredientEntity::class, RecipeMetadataEntity::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3, spec = RecipeMigration2To3::class),
+    ],
 )
 @ConstructedBy(RecipeDatabaseConstructor::class)
 abstract class RecipeDatabase : RoomDatabase() {
