@@ -10,6 +10,7 @@ import com.example.recipeapp.domain.recipes.RecipeRepository
 import com.example.recipeapp.data.local.recipes.IngredientEntity
 import com.example.recipeapp.data.local.recipes.RecipeDao
 import com.example.recipeapp.data.local.recipes.RecipeEntity
+import com.example.recipeapp.data.local.recipes.RecipeMetadataEntity
 import com.example.recipeapp.ui.home.RecipePagingSource
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -18,6 +19,7 @@ import io.ktor.client.request.parameter
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
@@ -36,10 +38,16 @@ private data class RecipeDto(
     val rating: Double = 0.0,
     val ingredients: List<String> = emptyList(),
     val instructions: List<String> = emptyList(),
+    val image: String = "",
+    val caloriesPerServing: Double = 0.0,
+    val tags: List<String> = emptyList(),
+    val mealType: List<String> = emptyList(),
+    val userId: Int = 0,
 )
 
 private fun RecipeDto.toDomain() = Recipe(
-    id, name, cuisine, difficulty, prepTimeMinutes, cookTimeMinutes, servings, rating, ingredients, instructions
+    id, name, cuisine, difficulty, prepTimeMinutes, cookTimeMinutes, servings, rating, ingredients, instructions,
+    image, caloriesPerServing, tags, mealType, userId,
 )
 
 class RecipeRepositoryNetwork(private val client: HttpClient, private val recipeDao: RecipeDao) : RecipeRepository {
@@ -66,12 +74,19 @@ class RecipeRepositoryNetwork(private val client: HttpClient, private val recipe
 
     override fun observeSavedIds(): Flow<List<Int>> = recipeDao.observeSavedIds()
 
-    override fun observeSavedRecipes(): Flow<List<Recipe>> = recipeDao.observeRecipesWithIngredients().let { rows ->
-        rows.map { list -> list.map { item ->
+    override fun observeSavedRecipes(): Flow<List<Recipe>> = combine(
+        recipeDao.observeRecipesWithIngredients(), recipeDao.observeRecipesWithMetadata(),
+    ) { ingredients, metadata ->
+        val metadataById = metadata.associateBy { it.recipe.id }
+        ingredients.map { item ->
+            val detail = metadataById[item.recipe.id]?.metadata
             Recipe(item.recipe.id, item.recipe.name, item.recipe.cuisine, item.recipe.difficulty,
                 item.recipe.prepTimeMinutes, item.recipe.cookTimeMinutes, item.recipe.servings, item.recipe.rating,
-                item.ingredients.map { it.ingredient }, item.recipe.instructions.split("\n").filter(String::isNotBlank))
-        } }
+                item.ingredients.map { it.ingredient }, item.recipe.instructions.split("\n").filter(String::isNotBlank),
+                detail?.image.orEmpty(), detail?.caloriesPerServing ?: 0.0,
+                detail?.tags?.split("\n")?.filter(String::isNotBlank).orEmpty(),
+                detail?.mealTypes?.split("\n")?.filter(String::isNotBlank).orEmpty(), detail?.userId ?: 0)
+        }
     }
 
     override suspend fun toggleSaved(recipe: Recipe) {
@@ -80,6 +95,8 @@ class RecipeRepositoryNetwork(private val client: HttpClient, private val recipe
             RecipeEntity(recipe.id, recipe.name, recipe.cuisine, recipe.difficulty, recipe.prepTimeMinutes,
                 recipe.cookTimeMinutes, recipe.servings, recipe.rating, recipe.instructions.joinToString("\n")),
             recipe.ingredients.map { IngredientEntity(recipeId = recipe.id, ingredient = it) },
+            RecipeMetadataEntity(recipe.id, recipe.image, recipe.caloriesPerServing, recipe.tags.joinToString("\n"),
+                recipe.mealTypes.joinToString("\n"), recipe.userId),
         )
     }
 }

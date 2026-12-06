@@ -15,6 +15,7 @@ import androidx.room3.Relation
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.Transaction
+import androidx.room3.Update
 import androidx.room3.Room
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -50,10 +51,34 @@ data class IngredientEntity(
     val ingredient: String,
 )
 
+@Entity(
+    tableName = "recipe_metadata",
+    foreignKeys = [ForeignKey(
+        entity = RecipeEntity::class,
+        parentColumns = ["id"],
+        childColumns = ["recipeId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+)
+data class RecipeMetadataEntity(
+    @PrimaryKey val recipeId: Int,
+    val image: String,
+    val caloriesPerServing: Double,
+    val tags: String,
+    val mealTypes: String,
+    val userId: Int,
+)
+
 data class RecipeWithIngredients(
     @Embedded val recipe: RecipeEntity,
     @Relation(parentColumns = ["id"], entityColumns = ["recipeId"])
     val ingredients: List<IngredientEntity>,
+)
+
+data class RecipeWithMetadata(
+    @Embedded val recipe: RecipeEntity,
+    @Relation(parentColumns = ["id"], entityColumns = ["recipeId"])
+    val metadata: RecipeMetadataEntity?,
 )
 
 @Dao
@@ -63,6 +88,9 @@ interface RecipeDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertIngredients(ingredients: List<IngredientEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMetadata(metadata: RecipeMetadataEntity)
 
     @Query("DELETE FROM recipes WHERE id = :id")
     suspend fun deleteById(id: Int)
@@ -81,20 +109,57 @@ interface RecipeDao {
     fun observeRecipesWithIngredients(): Flow<List<RecipeWithIngredients>>
 
     @Transaction
-    suspend fun save(recipe: RecipeEntity, ingredients: List<IngredientEntity>) {
+    @Query("SELECT * FROM recipes ORDER BY name")
+    fun observeRecipesWithMetadata(): Flow<List<RecipeWithMetadata>>
+
+    @Transaction
+    suspend fun save(recipe: RecipeEntity, ingredients: List<IngredientEntity>, metadata: RecipeMetadataEntity) {
         insertRecipe(recipe)
         deleteIngredientsForRecipe(recipe.id)
         insertIngredients(ingredients)
+        insertMetadata(metadata)
     }
 
     @Query("DELETE FROM recipe_ingredients WHERE recipeId = :recipeId")
     suspend fun deleteIngredientsForRecipe(recipeId: Int)
 }
 
-@Database(entities = [RecipeEntity::class, IngredientEntity::class], version = 1)
+@Dao
+interface IngredientDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(ingredient: IngredientEntity)
+
+    @Update
+    suspend fun update(ingredient: IngredientEntity)
+
+    @Query("DELETE FROM recipe_ingredients WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("SELECT * FROM recipe_ingredients ORDER BY recipeId, id")
+    fun observeAll(): Flow<List<IngredientEntity>>
+}
+
+@Dao
+interface RecipeMetadataDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(metadata: RecipeMetadataEntity)
+
+    @Update
+    suspend fun update(metadata: RecipeMetadataEntity)
+
+    @Query("DELETE FROM recipe_metadata WHERE recipeId = :recipeId")
+    suspend fun deleteById(recipeId: Int)
+
+    @Query("SELECT * FROM recipe_metadata ORDER BY recipeId")
+    fun observeAll(): Flow<List<RecipeMetadataEntity>>
+}
+
+@Database(entities = [RecipeEntity::class, IngredientEntity::class, RecipeMetadataEntity::class], version = 1)
 @ConstructedBy(RecipeDatabaseConstructor::class)
 abstract class RecipeDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
+    abstract fun ingredientDao(): IngredientDao
+    abstract fun recipeMetadataDao(): RecipeMetadataDao
 }
 
 @Suppress("KotlinNoActualForExpect")

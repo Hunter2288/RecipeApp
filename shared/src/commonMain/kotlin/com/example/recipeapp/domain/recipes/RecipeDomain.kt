@@ -15,6 +15,11 @@ data class Recipe(
     val rating: Double,
     val ingredients: List<String>,
     val instructions: List<String>,
+    val image: String = "",
+    val caloriesPerServing: Double = 0.0,
+    val tags: List<String> = emptyList(),
+    val mealTypes: List<String> = emptyList(),
+    val userId: Int = 0,
 )
 
 data class RecipePage(val recipes: List<Recipe>, val total: Int, val skip: Int, val limit: Int)

@@ -142,7 +142,10 @@ fun HomeScreen(
                 items(savedRecipes.size, key = { savedRecipes[it].id }) { index ->
                     val recipe = savedRecipes[index]
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(recipe.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Column(Modifier.weight(1f)) {
+                            Text(recipe.name, style = MaterialTheme.typography.titleMedium)
+                            Text("${recipe.cuisine} · ${recipe.caloriesPerServing} kcal / serving", style = MaterialTheme.typography.bodySmall)
+                        }
                         IconButton(onClick = { onPagingIntent(RecipePagingIntent.ToggleSaved(recipe)) }) {
                             Text("\u2665")
                         }
