@@ -1,15 +1,24 @@
 package com.example.recipeapp.data.remote.recipes
 
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import com.example.recipeapp.domain.recipes.GetRecipesPageUseCase
 import com.example.recipeapp.domain.recipes.Recipe
 import com.example.recipeapp.domain.recipes.RecipePage
 import com.example.recipeapp.domain.recipes.RecipeRepository
+import com.example.recipeapp.data.local.recipes.IngredientEntity
+import com.example.recipeapp.data.local.recipes.RecipeDao
+import com.example.recipeapp.data.local.recipes.RecipeEntity
+import com.example.recipeapp.ui.home.RecipePagingSource
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -33,7 +42,7 @@ private fun RecipeDto.toDomain() = Recipe(
     id, name, cuisine, difficulty, prepTimeMinutes, cookTimeMinutes, servings, rating, ingredients, instructions
 )
 
-class RecipeRepositoryNetwork(private val client: HttpClient) : RecipeRepository {
+class RecipeRepositoryNetwork(private val client: HttpClient, private val recipeDao: RecipeDao) : RecipeRepository {
     override suspend fun getRecipes(limit: Int, offset: Int): Result<RecipePage> = try {
         val response = client.get("https://dummyjson.com/recipes") {
             parameter("limit", limit)
@@ -46,5 +55,31 @@ class RecipeRepositoryNetwork(private val client: HttpClient) : RecipeRepository
         throw cancelled
     } catch (error: Exception) {
         Result.failure(error)
+    }
+
+    override fun getRecipesStream(): Flow<PagingData<Recipe>> {
+        return Pager(
+            config = PagingConfig(pageSize = 20, initialLoadSize = 20, enablePlaceholders = false),
+            pagingSourceFactory = { RecipePagingSource(GetRecipesPageUseCase(this)) },
+        ).flow
+    }
+
+    override fun observeSavedIds(): Flow<List<Int>> = recipeDao.observeSavedIds()
+
+    override fun observeSavedRecipes(): Flow<List<Recipe>> = recipeDao.observeRecipesWithIngredients().let { rows ->
+        rows.map { list -> list.map { item ->
+            Recipe(item.recipe.id, item.recipe.name, item.recipe.cuisine, item.recipe.difficulty,
+                item.recipe.prepTimeMinutes, item.recipe.cookTimeMinutes, item.recipe.servings, item.recipe.rating,
+                item.ingredients.map { it.ingredient }, item.recipe.instructions.split("\n").filter(String::isNotBlank))
+        } }
+    }
+
+    override suspend fun toggleSaved(recipe: Recipe) {
+        if (recipeDao.isSaved(recipe.id)) recipeDao.deleteById(recipe.id)
+        else recipeDao.save(
+            RecipeEntity(recipe.id, recipe.name, recipe.cuisine, recipe.difficulty, recipe.prepTimeMinutes,
+                recipe.cookTimeMinutes, recipe.servings, recipe.rating, recipe.instructions.joinToString("\n")),
+            recipe.ingredients.map { IngredientEntity(recipeId = recipe.id, ingredient = it) },
+        )
     }
 }

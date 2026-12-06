@@ -7,10 +7,16 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room3)
 }
+
+room3 { schemaDirectory("$projectDir/schemas") }
 
 kotlin {
     jvm()
+    iosArm64()
+    iosSimulatorArm64()
     
     js {
         browser()
@@ -46,12 +52,17 @@ kotlin {
     
     sourceSets {
         androidMain.dependencies {
+            implementation(libs.sqlite.bundled)
             implementation(libs.ktor.client.android)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
         }
         jvmMain.dependencies {
+            implementation(libs.sqlite.bundled)
             implementation(libs.ktor.client.cio)
+        }
+        iosMain.dependencies {
+            implementation(libs.sqlite.bundled)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -60,6 +71,8 @@ kotlin {
             implementation(libs.compose.adaptive)
             implementation(libs.paging.common)
             implementation(libs.paging.compose)
+            implementation(libs.room3.runtime)
+            implementation(libs.kotlinx.coroutines.core)
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
             implementation(libs.compose.uiToolingPreview)
@@ -94,5 +107,10 @@ kotlin {
 }
 
 dependencies {
+    add("kspAndroid", libs.room3.compiler)
+    add("kspIosArm64", libs.room3.compiler)
+    add("kspIosSimulatorArm64", libs.room3.compiler)
+    add("kspJvm", libs.room3.compiler)
     androidRuntimeClasspath(libs.compose.uiTooling)
 }
+

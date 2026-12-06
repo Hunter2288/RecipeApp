@@ -1,6 +1,7 @@
 package com.example.recipeapp.ui.home
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -11,9 +12,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.LoadState
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
-import androidx.paging.cachedIn
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -22,7 +20,6 @@ import com.example.recipeapp.data.local.preferences.SecureTokenStore
 import com.example.recipeapp.domain.auth.GetUsernameUseCase
 import com.example.recipeapp.domain.auth.SetLoggedInUseCase
 import com.example.recipeapp.domain.onboarding.SetOnboardingCompletedUseCase
-import com.example.recipeapp.domain.recipes.GetRecipesPageUseCase
 import com.example.recipeapp.domain.recipes.Recipe
 import com.example.recipeapp.ui.common.isTwoPaneLayout
 import kotlinx.coroutines.channels.Channel
@@ -38,7 +35,7 @@ import recipeapp.shared.generated.resources.home_welcome
 import recipeapp.shared.generated.resources.repeat_onboarding
 import recipeapp.shared.generated.resources.sign_out
 
-data class HomeState(val username: String = "", val selectedRecipeId: Int? = null)
+data class HomeState(val username: String = "")
 
 sealed interface HomeIntent {
     data object RepeatOnboarding : HomeIntent
@@ -55,26 +52,12 @@ class HomeViewModel(
     private val setLoggedIn: SetLoggedInUseCase,
     private val tokenStore: SecureTokenStore,
     getUsername: GetUsernameUseCase,
-    getRecipesPage: GetRecipesPageUseCase,
 ) : ViewModel() {
     private val log = Logger.withTag("Home")
     private val _state = MutableStateFlow(HomeState(username = getUsername()))
     val state: StateFlow<HomeState> = _state.asStateFlow()
     private val _effects = Channel<HomeEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
-
-    val recipes = Pager(
-        config = PagingConfig(pageSize = 20, initialLoadSize = 20, enablePlaceholders = false),
-        pagingSourceFactory = { RecipePagingSource(getRecipesPage) },
-    ).flow.cachedIn(viewModelScope)
-
-    fun selectRecipe(recipe: Recipe) {
-        _state.value = _state.value.copy(selectedRecipeId = recipe.id)
-    }
-
-    fun clearSelectedRecipe() {
-        _state.value = _state.value.copy(selectedRecipeId = null)
-    }
 
     fun onIntent(intent: HomeIntent) {
         when (intent) {
@@ -97,38 +80,52 @@ class HomeViewModel(
 fun HomeContainer(
     onNavigateToOnboarding: () -> Unit,
     onNavigateToAuth: () -> Unit,
-    viewModel: HomeViewModel = koinViewModel(),
+    homeViewModel: HomeViewModel = koinViewModel(),
+    recipePagingViewModel: RecipePagingViewModel = koinViewModel(),
 ) {
-    val state by viewModel.state.collectAsState()
-    val recipes = viewModel.recipes.collectAsLazyPagingItems()
+    val homeState by homeViewModel.state.collectAsState()
+    val pagingState by recipePagingViewModel.state.collectAsState()
+    val recipes = recipePagingViewModel.recipesStream.collectAsLazyPagingItems()
+    val savedRecipes by recipePagingViewModel.savedRecipes.collectAsState(emptyList())
+
     LaunchedEffect(Unit) {
-        viewModel.effects.collect { effect ->
+        homeViewModel.effects.collect { effect ->
             when (effect) {
                 HomeEffect.NavigateToOnboarding -> onNavigateToOnboarding()
                 HomeEffect.NavigateToAuth -> onNavigateToAuth()
             }
         }
     }
-    HomeScreen(state, recipes, viewModel::selectRecipe, viewModel::clearSelectedRecipe, viewModel::onIntent)
+
+    HomeScreen(
+        homeState = homeState,
+        pagingState = pagingState,
+        recipes = recipes,
+        savedRecipes = savedRecipes,
+        onPagingIntent = recipePagingViewModel::onIntent,
+        onHomeIntent = homeViewModel::onIntent,
+    )
 }
 
 @Composable
 fun HomeScreen(
-    state: HomeState,
+    homeState: HomeState,
+    pagingState: RecipePagingState,
     recipes: LazyPagingItems<Recipe>,
-    onSelectRecipe: (Recipe) -> Unit,
-    onClearSelection: () -> Unit,
-    onIntent: (HomeIntent) -> Unit,
+    savedRecipes: List<Recipe>,
+    onPagingIntent: (RecipePagingIntent) -> Unit,
+    onHomeIntent: (HomeIntent) -> Unit,
 ) {
     val twoPane = isTwoPaneLayout()
-    val selectedRecipe = recipes.itemSnapshotList.items.firstOrNull { it.id == state.selectedRecipeId }
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val selectedRecipe = recipes.itemSnapshotList.items.firstOrNull { it.id == pagingState.selectedRecipeId }
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = if (state.username.isNotBlank()) "${stringResource(Res.string.home_welcome)}, ${state.username}!"
+                    text = if (homeState.username.isNotBlank()) "${stringResource(Res.string.home_welcome)}, ${homeState.username}!"
                     else stringResource(Res.string.home_welcome),
                     style = MaterialTheme.typography.headlineSmall,
                 )
@@ -136,38 +133,60 @@ fun HomeScreen(
             }
             Row {
                 TextButton(onClick = { recipes.refresh() }) { Text("Refresh") }
-                TextButton(onClick = { onIntent(HomeIntent.SignOut) }) { Text(stringResource(Res.string.sign_out)) }
+                TextButton(onClick = { onHomeIntent(HomeIntent.SignOut) }) { Text(stringResource(Res.string.sign_out)) }
             }
         }
         Spacer(Modifier.height(16.dp))
-        if (twoPane) {
+        if (selectedTab == 1) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(savedRecipes.size, key = { savedRecipes[it].id }) { index ->
+                    val recipe = savedRecipes[index]
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(recipe.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        IconButton(onClick = { onPagingIntent(RecipePagingIntent.ToggleSaved(recipe)) }) {
+                            Text("\u2665")
+                        }
+                    }
+                }
+                if (savedRecipes.isEmpty()) item { Text("No saved recipes yet", Modifier.padding(16.dp)) }
+            }
+        } else if (twoPane) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                RecipeList(recipes, onSelectRecipe, Modifier.weight(0.9f))
+                RecipeList(recipes, pagingState.savedIds, { onPagingIntent(RecipePagingIntent.ToggleSaved(it)) }, onSelect = { onPagingIntent(RecipePagingIntent.SelectRecipe(it)) }, Modifier.weight(0.9f))
                 RecipeDetails(selectedRecipe, Modifier.weight(1.1f))
             }
         } else {
             if (selectedRecipe == null) {
-                RecipeList(recipes, onSelectRecipe, Modifier.weight(1f))
+                RecipeList(recipes, pagingState.savedIds, { onPagingIntent(RecipePagingIntent.ToggleSaved(it)) }, onSelect = { onPagingIntent(RecipePagingIntent.SelectRecipe(it)) }, Modifier.weight(1f))
             } else {
-                TextButton(onClick = onClearSelection) { Text("← Recipes") }
+                TextButton(onClick = { onPagingIntent(RecipePagingIntent.ClearSelection) }) { Text("РІвЂ С’ Recipes") }
                 RecipeDetails(selectedRecipe, Modifier.weight(1f).fillMaxWidth())
             }
-            TextButton(onClick = { onIntent(HomeIntent.RepeatOnboarding) }) {
+            TextButton(onClick = { onHomeIntent(HomeIntent.RepeatOnboarding) }) {
                 Text(stringResource(Res.string.repeat_onboarding))
             }
+        }
+        NavigationBar {
+            NavigationBarItem(selectedTab == 0, { selectedTab = 0 }, icon = { Text("\u2661") }, label = { Text("Network") })
+            NavigationBarItem(selectedTab == 1, { selectedTab = 1 }, icon = { Text("\u2665") }, label = { Text("Saved") })
         }
     }
 }
 
 @Composable
-private fun RecipeList(recipes: LazyPagingItems<Recipe>, onSelect: (Recipe) -> Unit, modifier: Modifier = Modifier) {
+private fun RecipeList(recipes: LazyPagingItems<Recipe>, savedIds: Set<Int>, onToggleSaved: (Recipe) -> Unit, onSelect: (Recipe) -> Unit, modifier: Modifier = Modifier) {
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(count = recipes.itemCount, key = recipes.itemKey { it.id }) { index ->
             recipes[index]?.let { recipe ->
-                Card(onClick = { onSelect(recipe) }, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(recipe.name, style = MaterialTheme.typography.titleMedium)
-                        Text("${recipe.cuisine} · ${recipe.difficulty} · ★ ${recipe.rating}", style = MaterialTheme.typography.bodySmall)
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(recipe.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.clickable { onSelect(recipe) })
+                            Text("${recipe.cuisine} Р’В· ${recipe.difficulty} Р’В· РІВвЂ¦ ${recipe.rating}", style = MaterialTheme.typography.bodySmall)
+                        }
+                        IconButton(onClick = { onToggleSaved(recipe) }) {
+                            Text(if (recipe.id in savedIds) "\u2665" else "\u2661")
+                        }
                     }
                 }
             }
@@ -209,11 +228,11 @@ private fun RecipeDetails(recipe: Recipe?, modifier: Modifier = Modifier) {
             Column(Modifier.fillMaxSize().padding(24.dp)) {
                 Text(recipe.name, style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(8.dp))
-                Text("${recipe.cuisine} · ${recipe.difficulty} · ★ ${recipe.rating}")
-                Text("${recipe.prepTimeMinutes + recipe.cookTimeMinutes} min · ${recipe.servings} servings")
+                Text("${recipe.cuisine} Р’В· ${recipe.difficulty} Р’В· РІВвЂ¦ ${recipe.rating}")
+                Text("${recipe.prepTimeMinutes + recipe.cookTimeMinutes} min Р’В· ${recipe.servings} servings")
                 Spacer(Modifier.height(16.dp))
                 Text("Ingredients", style = MaterialTheme.typography.titleMedium)
-                recipe.ingredients.forEach { Text("• $it") }
+                recipe.ingredients.forEach { Text("РІР‚Сћ $it") }
                 Spacer(Modifier.height(12.dp))
                 Text("Instructions", style = MaterialTheme.typography.titleMedium)
                 recipe.instructions.forEachIndexed { index, instruction -> Text("${index + 1}. $instruction") }
