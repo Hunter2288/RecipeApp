@@ -43,11 +43,12 @@ private data class RecipeDto(
     val tags: List<String> = emptyList(),
     val mealType: List<String> = emptyList(),
     val userId: Int = 0,
+    val reviewCount: Int = 0,
 )
 
 private fun RecipeDto.toDomain() = Recipe(
     id, name, cuisine, difficulty, prepTimeMinutes, cookTimeMinutes, servings, rating, ingredients, instructions,
-    image, caloriesPerServing, tags, mealType, userId,
+    image, caloriesPerServing, tags, mealType, userId, reviewCount,
 )
 
 class RecipeRepositoryNetwork(private val client: HttpClient, private val recipeDao: RecipeDao) : RecipeRepository {
@@ -85,7 +86,8 @@ class RecipeRepositoryNetwork(private val client: HttpClient, private val recipe
                 item.ingredients.map { it.ingredient }, item.recipe.instructions.split("\n").filter(String::isNotBlank),
                 detail?.image.orEmpty(), detail?.caloriesPerServing ?: 0.0,
                 detail?.tags?.split("\n")?.filter(String::isNotBlank).orEmpty(),
-                detail?.mealTypes?.split("\n")?.filter(String::isNotBlank).orEmpty(), detail?.userId ?: 0)
+                detail?.mealTypes?.split("\n")?.filter(String::isNotBlank).orEmpty(), detail?.userId ?: 0,
+                item.recipe.reviewCount)
         }
     }
 
@@ -93,7 +95,8 @@ class RecipeRepositoryNetwork(private val client: HttpClient, private val recipe
         if (recipeDao.isSaved(recipe.id)) recipeDao.deleteById(recipe.id)
         else recipeDao.save(
             RecipeEntity(recipe.id, recipe.name, recipe.cuisine, recipe.difficulty, recipe.prepTimeMinutes,
-                recipe.cookTimeMinutes, recipe.servings, recipe.rating, recipe.instructions.joinToString("\n")),
+                recipe.cookTimeMinutes, recipe.servings, recipe.rating, recipe.instructions.joinToString("\n"),
+                reviewCount = recipe.reviewCount),
             recipe.ingredients.map { IngredientEntity(recipeId = recipe.id, ingredient = it) },
             RecipeMetadataEntity(recipe.id, recipe.image, recipe.caloriesPerServing, recipe.tags.joinToString("\n"),
                 recipe.mealTypes.joinToString("\n"), recipe.userId),

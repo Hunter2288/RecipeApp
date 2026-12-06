@@ -1,6 +1,8 @@
 package com.example.recipeapp.data.local.recipes
 
 import androidx.room3.ConstructedBy
+import androidx.room3.AutoMigration
+import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Embedded
@@ -33,6 +35,7 @@ data class RecipeEntity(
     val instructions: String,
     // Deliberately extra column for the migration exercise in the next lab.
     val notes: String = "",
+    @ColumnInfo(defaultValue = "0") val reviewCount: Int = 0,
 )
 
 @Entity(
@@ -154,7 +157,11 @@ interface RecipeMetadataDao {
     fun observeAll(): Flow<List<RecipeMetadataEntity>>
 }
 
-@Database(entities = [RecipeEntity::class, IngredientEntity::class, RecipeMetadataEntity::class], version = 1)
+@Database(
+    entities = [RecipeEntity::class, IngredientEntity::class, RecipeMetadataEntity::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 @ConstructedBy(RecipeDatabaseConstructor::class)
 abstract class RecipeDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao

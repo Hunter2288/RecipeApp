@@ -20,6 +20,7 @@ data class Recipe(
     val tags: List<String> = emptyList(),
     val mealTypes: List<String> = emptyList(),
     val userId: Int = 0,
+    val reviewCount: Int = 0,
 )
 
 data class RecipePage(val recipes: List<Recipe>, val total: Int, val skip: Int, val limit: Int)

@@ -82,6 +82,12 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        jvmTest.dependencies {
+            implementation(libs.room3.testing)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.kotlin.testJunit)
+            implementation(libs.junit)
+        }
     }
 }
 
