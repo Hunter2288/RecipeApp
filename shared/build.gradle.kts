@@ -81,12 +81,21 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
         jvmTest.dependencies {
             implementation(libs.room3.testing)
-            implementation(libs.kotlinx.coroutines.test)
             implementation(libs.kotlin.testJunit)
             implementation(libs.junit)
+        }
+        val androidDeviceTest by getting {
+            dependencies {
+                implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.androidx.test.core)
+                implementation(libs.androidx.test.runner)
+                implementation(libs.androidx.testExt.junit)
+            }
         }
     }
 }

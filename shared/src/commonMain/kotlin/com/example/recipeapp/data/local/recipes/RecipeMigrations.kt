@@ -4,7 +4,6 @@ import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
-/** Copies each ingredient row while deriving a normalized search key. */
 val MIGRATION_3_4 = object : Migration(3, 4) {
     override suspend fun migrate(connection: SQLiteConnection) {
         connection.execSQL(

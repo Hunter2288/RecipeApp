@@ -16,7 +16,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import co.touchlab.kermit.Logger
-import com.example.recipeapp.data.local.preferences.SecureTokenStore
+import com.example.recipeapp.domain.auth.AuthTokenStore
 import com.example.recipeapp.domain.auth.GetUsernameUseCase
 import com.example.recipeapp.domain.auth.SetLoggedInUseCase
 import com.example.recipeapp.domain.onboarding.SetOnboardingCompletedUseCase
@@ -50,7 +50,7 @@ sealed interface HomeEffect {
 class HomeViewModel(
     private val setOnboardingCompleted: SetOnboardingCompletedUseCase,
     private val setLoggedIn: SetLoggedInUseCase,
-    private val tokenStore: SecureTokenStore,
+    private val tokenStore: AuthTokenStore,
     getUsername: GetUsernameUseCase,
 ) : ViewModel() {
     private val log = Logger.withTag("Home")

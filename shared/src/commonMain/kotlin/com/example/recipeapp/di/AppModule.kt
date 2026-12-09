@@ -12,6 +12,7 @@ import com.example.recipeapp.data.remote.auth.createAuthHttpClient
 import com.example.recipeapp.data.remote.recipes.RecipeRepositoryNetwork
 import com.example.recipeapp.domain.auth.AuthRemoteRepository
 import com.example.recipeapp.domain.auth.AuthRepository
+import com.example.recipeapp.domain.auth.AuthTokenStore
 import com.example.recipeapp.domain.auth.GetUsernameUseCase
 import com.example.recipeapp.domain.auth.IsLoggedInUseCase
 import com.example.recipeapp.domain.auth.SetLoggedInUseCase
@@ -40,7 +41,7 @@ fun appModule(secureStorage: KSafe) = module {
     single<RecipeDatabase> { getRoomDatabase(getDatabaseBuilder()) }
     single { get<RecipeDatabase>().recipeDao() }
     single<Settings> { Settings() }
-    single { SecureTokenStore(secureStorage) }
+    single<AuthTokenStore> { SecureTokenStore(secureStorage) }
     single { createAuthHttpClient(get()) }
     single<AuthRemoteRepository> { AuthRepositoryNetwork(get(), get()) }
     single<RecipeRepository> { RecipeRepositoryNetwork(get(), get()) }

@@ -35,7 +35,6 @@ data class RecipeEntity(
     val servings: Int,
     val rating: Double,
     val instructions: String,
-    // Deliberately extra column for the migration exercise in the next lab.
     val notes: String = "",
     @ColumnInfo(defaultValue = "0") val reviewCount: Int = 0,
 )

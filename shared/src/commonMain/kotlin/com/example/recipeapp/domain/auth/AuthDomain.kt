@@ -7,6 +7,10 @@ interface AuthRepository {
     fun setUsername(value: String)
 }
 
+interface AuthTokenStore {
+    suspend fun clear()
+}
+
 class IsLoggedInUseCase(private val repository: AuthRepository) {
     operator fun invoke(): Boolean = repository.isLoggedIn()
 }

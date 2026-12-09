@@ -27,7 +27,7 @@ import kotlinx.serialization.Serializable
 private data class RecipesResponse(val recipes: List<RecipeDto>, val total: Int, val skip: Int, val limit: Int)
 
 @Serializable
-private data class RecipeDto(
+internal data class RecipeDto(
     val id: Int,
     val name: String,
     val cuisine: String = "",
@@ -46,7 +46,7 @@ private data class RecipeDto(
     val reviewCount: Int = 0,
 )
 
-private fun RecipeDto.toDomain() = Recipe(
+internal fun RecipeDto.toDomain() = Recipe(
     id, name, cuisine, difficulty, prepTimeMinutes, cookTimeMinutes, servings, rating, ingredients, instructions,
     image, caloriesPerServing, tags, mealType, userId, reviewCount,
 )
