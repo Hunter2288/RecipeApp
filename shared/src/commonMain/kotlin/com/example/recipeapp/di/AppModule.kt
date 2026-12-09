@@ -41,7 +41,8 @@ fun appModule(secureStorage: KSafe) = module {
     single<RecipeDatabase> { getRoomDatabase(getDatabaseBuilder()) }
     single { get<RecipeDatabase>().recipeDao() }
     single<Settings> { Settings() }
-    single<AuthTokenStore> { SecureTokenStore(secureStorage) }
+    single { SecureTokenStore(secureStorage) }
+    single<AuthTokenStore> { get<SecureTokenStore>() }
     single { createAuthHttpClient(get()) }
     single<AuthRemoteRepository> { AuthRepositoryNetwork(get(), get()) }
     single<RecipeRepository> { RecipeRepositoryNetwork(get(), get()) }

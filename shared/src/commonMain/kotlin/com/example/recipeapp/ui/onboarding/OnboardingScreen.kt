@@ -33,10 +33,10 @@ private data class OnboardingPage(
 )
 
 private val pages = listOf(
-    OnboardingPage("🍽️", Res.string.ob_title_1, Res.string.ob_text_1),
-    OnboardingPage("🥕", Res.string.ob_title_2, Res.string.ob_text_2),
-    OnboardingPage("❤️", Res.string.ob_title_3, Res.string.ob_text_3),
-    OnboardingPage("⏱️", Res.string.ob_title_4, Res.string.ob_text_4),
+    OnboardingPage("\uD83C\uDF7D\uFE0F", Res.string.ob_title_1, Res.string.ob_text_1),
+    OnboardingPage("\uD83E\uDD55", Res.string.ob_title_2, Res.string.ob_text_2),
+    OnboardingPage("\u2764\uFE0F", Res.string.ob_title_3, Res.string.ob_text_3),
+    OnboardingPage("\u23F1\uFE0F", Res.string.ob_title_4, Res.string.ob_text_4),
 )
 
 @Composable

@@ -144,7 +144,7 @@ fun HomeScreen(
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(recipe.name, style = MaterialTheme.typography.titleMedium)
-                            Text("${recipe.cuisine} · ${recipe.caloriesPerServing} kcal / serving", style = MaterialTheme.typography.bodySmall)
+                            Text("${recipe.cuisine} \u00B7 ${recipe.caloriesPerServing} kcal / serving", style = MaterialTheme.typography.bodySmall)
                         }
                         IconButton(onClick = { onPagingIntent(RecipePagingIntent.ToggleSaved(recipe)) }) {
                             Text("\u2665")
@@ -162,7 +162,7 @@ fun HomeScreen(
             if (selectedRecipe == null) {
                 RecipeList(recipes, pagingState.savedIds, { onPagingIntent(RecipePagingIntent.ToggleSaved(it)) }, onSelect = { onPagingIntent(RecipePagingIntent.SelectRecipe(it)) }, Modifier.weight(1f))
             } else {
-                TextButton(onClick = { onPagingIntent(RecipePagingIntent.ClearSelection) }) { Text("РІвЂ С’ Recipes") }
+                TextButton(onClick = { onPagingIntent(RecipePagingIntent.ClearSelection) }) { Text("\u2190 Recipes") }
                 RecipeDetails(selectedRecipe, Modifier.weight(1f).fillMaxWidth())
             }
             TextButton(onClick = { onHomeIntent(HomeIntent.RepeatOnboarding) }) {
@@ -185,7 +185,7 @@ private fun RecipeList(recipes: LazyPagingItems<Recipe>, savedIds: Set<Int>, onT
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(recipe.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.clickable { onSelect(recipe) })
-                            Text("${recipe.cuisine} Р’В· ${recipe.difficulty} Р’В· РІВвЂ¦ ${recipe.rating}", style = MaterialTheme.typography.bodySmall)
+                            Text("${recipe.cuisine} \u00B7 ${recipe.difficulty} \u00B7 \u2605 ${recipe.rating}", style = MaterialTheme.typography.bodySmall)
                         }
                         IconButton(onClick = { onToggleSaved(recipe) }) {
                             Text(if (recipe.id in savedIds) "\u2665" else "\u2661")
@@ -231,11 +231,11 @@ private fun RecipeDetails(recipe: Recipe?, modifier: Modifier = Modifier) {
             Column(Modifier.fillMaxSize().padding(24.dp)) {
                 Text(recipe.name, style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(8.dp))
-                Text("${recipe.cuisine} Р’В· ${recipe.difficulty} Р’В· РІВвЂ¦ ${recipe.rating}")
-                Text("${recipe.prepTimeMinutes + recipe.cookTimeMinutes} min Р’В· ${recipe.servings} servings")
+                Text("${recipe.cuisine} \u00B7 ${recipe.difficulty} \u00B7 \u2605 ${recipe.rating}")
+                Text("${recipe.prepTimeMinutes + recipe.cookTimeMinutes} min \u00B7 ${recipe.servings} servings")
                 Spacer(Modifier.height(16.dp))
                 Text("Ingredients", style = MaterialTheme.typography.titleMedium)
-                recipe.ingredients.forEach { Text("РІР‚Сћ $it") }
+                recipe.ingredients.forEach { Text("\u2022 $it") }
                 Spacer(Modifier.height(12.dp))
                 Text("Instructions", style = MaterialTheme.typography.titleMedium)
                 recipe.instructions.forEachIndexed { index, instruction -> Text("${index + 1}. $instruction") }
